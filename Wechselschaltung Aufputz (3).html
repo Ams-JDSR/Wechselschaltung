@@ -1,0 +1,365 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Wechselschaltung Aufputz</title>
+<meta name="claude:search" content="Interaktive Simulation zur Wechselschaltung für Auszubildende. Schalter betätigen, Schaltung selbst verdrahten, Fehler mit Spannungsprüfer suchen und Wissen testen. Ein virtueller Montageplatz mit Aufputz-Feuchtraumschaltern, geschlossen und geöffnet.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: Kopf, vier Lernstationen als Reiter, darunter Montagewand links und Bedienfeld rechts */
+:root{--bg:#cfe8f8;--panel:#fff;--fg:#17242b;--mute:#56666f;--line:#a5c3d8;--accent:#00696e;--on-accent:#fff;--ok:#1d7a3a;--bad:#b3261e;--warn:#8a5a00;
+ --board:#f6f7f4;--ink:#1d2a31;
+ --f-head:"Barlow Semi Condensed","Arial Narrow",sans-serif;--f:"Barlow",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--f)}
+*{box-sizing:border-box}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-head);line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:2rem}h2{font-size:1.3rem}h3{font-size:1.05rem}
+p{margin:0;max-width:68ch}
+header p{color:var(--mute)}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin:16px 0;border-bottom:2px solid var(--line)}
+nav button{border:0;background:none;color:var(--mute);font:600 1.05rem var(--f-head);padding:8px 14px;border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer}
+nav button[aria-selected="true"]{color:var(--fg);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.boardbox{overflow-x:auto;background:var(--board);border:1px solid var(--line);border-radius:6px}
+svg.board{display:block;width:100%;min-width:640px;height:auto;font-family:var(--mono)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.b{font:600 .95rem var(--f);padding:7px 12px;border-radius:4px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+button.b.p{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button.b[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.msg{border:1px solid var(--line);border-radius:4px;padding:9px 11px;font-size:.95rem}
+.msg.ok{border-color:var(--ok);color:var(--ok)}.msg.bad{border-color:var(--bad);color:var(--bad)}.msg.warn{border-color:var(--warn);color:var(--warn)}
+.msg ul,ul.t{margin:0;padding-left:18px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}
+tr.now td{background:var(--accent);color:var(--on-accent)}
+.meter{font:500 1.7rem var(--mono);background:#1d2a31;color:#b9f2c4;border-radius:4px;padding:10px 12px;text-align:right;min-height:3.2rem}
+.small{font-size:.88rem;color:var(--mute)}
+label.opt{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+@media (max-width:900px){.info{grid-template-columns:minmax(0,1fr)}}
+.sw{display:inline-block;width:22px;height:8px;border-radius:2px;margin-right:6px;border:1px solid var(--mute)}
+.gnge{background:repeating-linear-gradient(90deg,#2e9e3f 0 5px,#f2d413 5px 10px)}
+.flow{stroke-dasharray:3 13;animation:flow .6s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion:reduce){.flow{animation:none}}
+.hit{cursor:pointer}
+.card.task{background:#ffe135;color:#17242b;border:3px solid #b88a00;box-shadow:0 4px 14px rgba(120,90,0,.3);font-size:1.1rem;font-weight:600}
+.card.task h3{font-size:1.5rem;text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid #17242b;padding-bottom:4px}
+</style>
+
+<div class="wrap">
+<header>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;border-bottom:3px solid var(--accent);padding-bottom:8px;margin-bottom:12px;font:700 1.15rem var(--f-head);align-items:center"><span style="display:flex;align-items:center;gap:12px"><img alt="Logo der Josef-Durler-Schule" style="height:56px;width:auto;background:#fff;border-radius:4px;padding:2px 4px" src="data:image/png;base64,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">Josef-Durler-Schule</span><span style="font-size:1.5em">TOL Ams</span></div>
+<h1>Wechselschaltung</h1>
+<p>Eine Leuchte, zwei Aufputz-Wechselschalter. <br>Verstehen, verdrahten, Fehler finden, prüfen.</p>
+</header>
+<nav role="tablist" id="tabs">
+<button role="tab" data-v="verstehen">1 · Verstehen</button>
+<button role="tab" data-v="verdrahten">2 · Verdrahten</button>
+<button role="tab" data-v="fehlersuche">3 · Fehlersuche</button>
+<button role="tab" data-v="test">4 · Wissenstest</button>
+</nav>
+
+<div class="grid" id="work">
+ <div class="col">
+  <div class="boardbox"><svg class="board" id="svg" viewBox="0 0 900 480" role="group" aria-label="Montagewand mit Wechselschaltung"></svg></div>
+  <div class="row" id="controls">
+   <button class="b" id="bQ1">Q1 betätigen</button>
+   <button class="b" id="bQ2">Q2 betätigen</button>
+   <button class="b" id="bLS"></button>
+   <button class="b" id="bOpen"></button>
+  </div>
+  <p class="small">Die Wippen lassen sich auch direkt in der Zeichnung anklicken. In den Stationen 2 und 3 sind die Gehäuse geöffnet. Die Schalter sind vereinfacht gezeichnet. Auf schmalen Displays die Zeichnung seitlich verschieben.</p>
+ </div>
+ <aside class="col" id="side"></aside>
+</div>
+<div id="quiz" class="col" hidden></div>
+
+<div class="info">
+ <section class="card"><h3>Betriebsmittel 606 W (Herstellerangaben)</h3>
+  <ul class="t"><li>Universal Aus-/Wechselschalter, Aufputz, Serie WG 600</li><li>10 AX, 250 V~, IP44</li><li>Federklemmen für starre Leiter bis 2,5 mm²</li></ul>
+  <p class="small">Klemmenkennzeichnung am Gerät prüfen. P, K1, K2 und die rote Markierung gelten nur für diese Simulation.</p></section>
+ <section class="card" style="grid-column:span 2"><h3>Vergleich mit dem echten Gerät</h3>
+  <p>Fotografiere euren Schalter geschlossen und geöffnet und lade die Fotos hier. Sie bleiben nur auf deinem Gerät und werden beim Neuladen verworfen.</p>
+  <input type="file" id="photo" accept="image/*" multiple>
+  <div class="row" id="photos"></div></section>
+ <section class="card"><h3>Aderfarben</h3>
+  <div><span class="sw" style="background:#8a5428"></span>Braun, <span class="sw" style="background:#16181a"></span>Schwarz, <span class="sw" style="background:#8c939a"></span>Grau: Außenleiter, korrespondierende Adern, Lampendraht</div>
+  <div><span class="sw" style="background:#1c68c9"></span>Blau: Neutralleiter N</div>
+  <div><span class="sw gnge"></span>Grün-Gelb: ausschließlich Schutzleiter PE</div>
+ </section>
+ <section class="card"><h3>5 Sicherheitsregeln</h3>
+  <ul class="t"><li>Freischalten</li><li>Gegen Wiedereinschalten sichern</li><li>Spannungsfreiheit feststellen</li><li>Erden und kurzschließen</li><li>Benachbarte, unter Spannung stehende Teile abdecken oder abschranken</li></ul>
+ </section>
+ <section class="card"><h3>Hinweis</h3>
+  <p>Die Simulation dient zum Lernen. An echten Anlagen arbeiten Auszubildende nur unter Anleitung und Aufsicht einer Elektrofachkraft.</p>
+  <p class="small">Betriebsmittel: Q1, Q2 Wechselschalter (in manchen Plänen S1, S2), E1 Leuchte. P ist die Wurzelklemme, K1 und K2 sind die Anschlüsse der Korrespondierenden.</p>
+ </section>
+</div>
+</div>
+
+<script>
+const T={L:[60,120,'L'],N:[60,380,'N'],PE:[60,440,'PE'],
+Q1P:[230,230,'P'],Q1A:[330,190,'K1'],Q1B:[330,270,'K2'],
+Q2A:[550,190,'K1'],Q2B:[550,270,'K2'],Q2P:[650,230,'P'],
+Ea:[790,200,'1'],Eb:[790,320,'2'],Epe:[840,300,'PE']};
+const NAME={L:'L (Verteilung)',N:'N (Verteilung)',PE:'PE (Verteilung)',Q1P:'Q1 Klemme P',Q1A:'Q1 Klemme K1',Q1B:'Q1 Klemme K2',Q2A:'Q2 Klemme K1',Q2B:'Q2 Klemme K2',Q2P:'Q2 Klemme P',Ea:'E1 Klemme 1',Eb:'E1 Klemme 2',Epe:'E1 PE-Klemme'};
+const COL={br:['Braun','#8a5428'],sw:['Schwarz','#16181a'],gr:['Grau','#8c939a'],bl:['Blau','#1c68c9'],ge:['Grün-Gelb','#2e9e3f']};
+const W=(a,b,c,d)=>({a,b,c,d});
+const GOOD=[W('L','Q1P','br','M60 120H150V230H230'),W('Q1A','Q2A','sw','M330 190H550'),W('Q1B','Q2B','gr','M330 270H550'),
+W('Q2P','Ea','sw','M650 230H720V150H790V200'),W('Eb','N','bl','M790 320V380H60'),W('Epe','PE','ge','M840 300V440H60')];
+
+const S={open:false,view:'verstehen',q1:0,q2:0,ls:true,volt:true,
+ user:[],sel:null,color:'br',result:null,
+ fault:null,probes:[],mode:'u',reading:'– – –',note:'',count:0,diag:null,solved:null};
+
+/* ---------- Netzberechnung ---------- */
+function wires(){
+ if(S.view==='verdrahten')return S.user;
+ if(S.view==='fehlersuche'&&S.fault==='swap')return [W('L','Q1B','br','M60 120H150V315H330V270'),W('Q1P','Q2B','gr','M230 230V340H500V270H550'),...GOOD.filter(w=>!['L','Q1B'].includes(w.a))];
+ return GOOD;
+}
+function nets(q1,q2){
+ const f=S.view==='fehlersuche'?S.fault:null,p={};Object.keys(T).forEach(k=>p[k]=k);
+ const find=x=>p[x]===x?x:(p[x]=find(p[x])),join=(a,b)=>p[find(a)]=find(b);
+ const broken={k1:'Q1A',k2:'Q1B',ld:'Q2P',n:'Eb',l:'L'}[f];
+ wires().forEach(w=>{if(!(broken&&w.a===broken))join(w.a,w.b)});
+ if(!(f==='q1'&&!q1))join('Q1P',q1?'Q1B':'Q1A');
+ if(!(f==='q2'&&q2))join('Q2P',q2?'Q2B':'Q2A');
+ return find;
+}
+function solve(q1=S.q1,q2=S.q2,power=S.ls){
+ const find=nets(q1,q2),l=find('L'),n=find('N'),pe=find('PE');
+ const short=l===n?'N':l===pe?'PE':null;
+ const direct=k=>{const r=find(k);return !power||short?null:r===l?230:(r===n||r===pe)?0:null};
+ const lampOk=!(S.view==='fehlersuche'&&S.fault==='lamp');
+ const phi=k=>{let v=direct(k);if(v!==null)return v;if(lampOk){const r=find(k);
+   if(r===find('Ea'))v=direct('Eb');if(v===null&&r===find('Eb'))v=direct('Ea');}return v};
+ const a=direct('Ea'),b=direct('Eb');
+ return {find,short,phi,direct,lit:lampOk&&a!==null&&b!==null&&a!==b};
+}
+
+/* ---------- Zeichnen ---------- */
+const svg=document.getElementById('svg');
+const el=(t,a,x='')=>`<${t} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(' ')}>${x}</${t}>`;
+const txt=(x,y,s,extra={})=>el('text',{x,y,fill:'#1d2a31','font-size':15,...extra},s);
+function draw(){
+ const focus=document.activeElement?.dataset?.k;
+ const s=solve(),showV=S.view==='verstehen'&&S.volt;let h='';
+ h+=el('rect',{x:20,y:60,width:80,height:405,fill:'none',stroke:'#7d8a90','stroke-dasharray':'6 5'})+txt(24,50,'Verteilung')+txt(24,80,S.ls?'LS ein':'LS aus',{'font-size':13});
+ const open=S.view!=='verstehen'||S.open;
+ if(s.lit)h+=el('circle',{cx:790,cy:260,r:68,fill:'#ffd84d',opacity:.45});
+ wires().forEach((w,i)=>{
+  let d=w.d;
+  if(!d){const[a,b]=[T[w.a],T[w.b]],lift=40+(i%5)*16,up=(a[1]+b[1])/2<250?-1:1;
+   d=`M${a[0]} ${a[1]}C${a[0]} ${a[1]+up*lift} ${b[0]} ${b[1]+up*lift} ${b[0]} ${b[1]}`}
+  const hot=showV&&s.phi(w.a)===230;
+  if(hot)h+=el('path',{d,fill:'none',stroke:'#ff5a36','stroke-width':14,opacity:.35});
+  h+=el('path',{d,fill:'none',stroke:COL[w.c][1],'stroke-width':5,'stroke-linejoin':'round'});
+  if(w.c==='ge')h+=el('path',{d,fill:'none',stroke:'#f2d413','stroke-width':5,'stroke-dasharray':'9 9'});
+  const flows=showV&&s.lit&&(w.c!=='ge')&&s.phi(w.a)!==null&&inPath(w,s);
+  if(flows)h+=el('path',{d,fill:'none',stroke:'#fff','stroke-width':2.5,class:'flow'});
+ });
+ /* Aufputzschalter */
+ for(const [id,x,pos,P,A,B,glands] of [['Q1',190,S.q1,'Q1P','Q1A','Q1B',[[190,230],[370,190],[370,270]]],['Q2',510,S.q2,'Q2P','Q2A','Q2B',[[510,190],[510,270],[690,230]]]]){
+  const cx=x+90;
+  h+=txt(cx,140,id+' Wechselschalter AP',{'text-anchor':'middle'});
+  for(const [gx,gy] of glands)h+=el('rect',{x:gx-9,y:gy-11,width:18,height:22,rx:3,fill:'#6f787e',stroke:'#3f474c'});
+  h+=el('rect',{x,y:150,width:180,height:160,rx:16,fill:open?'#aeb6bb':'#bcc3c7',stroke:'#59636a','stroke-width':2});
+  if(!open){
+   const up=!pos;
+   h+=el('rect',{x:x+22,y:166,width:136,height:128,rx:10,fill:'#d9dde0',stroke:'#7b858b'});
+   h+=el('g',{class:'hit','data-sw':id,tabindex:0,role:'button','aria-label':id+' Wippe betätigen'},
+    el('rect',{x:x+38,y:178,width:104,height:104,rx:6,fill:'#eef0f1',stroke:'#59636a','stroke-width':2})+
+    el('rect',{x:x+40,y:up?180:230,width:100,height:50,rx:4,fill:'#c9ced2'})+
+    el('path',{d:`M${x+40} 230H${x+140}`,stroke:'#59636a','stroke-width':2})+
+    el('path',{d:up?`M${x+46} 277H${x+134}`:`M${x+46} 183H${x+134}`,stroke:'#8a949a','stroke-width':5,'stroke-linecap':'round'}));
+  }else{
+   h+=el('rect',{x:x+14,y:162,width:152,height:136,rx:8,fill:'#f1f2ee',stroke:'#7b858b'});
+   for(const my of [176,284])h+=el('circle',{cx,cy:my,r:6,fill:'#c7cccf',stroke:'#59636a'});
+   for(const k of [P,A,B]){const[tx,ty]=T[k];
+    h+=el('rect',{x:tx-17,y:ty-15,width:34,height:30,rx:4,fill:'#7f898f',stroke:'#3f474c'})+
+     el('rect',{x:tx-8,y:ty+15,width:16,height:7,rx:2,fill:k===P?'#c8372d':'#4b545a'});}
+   const p=T[P],t=T[pos?B:A],end=[p[0]+(t[0]-p[0])*.82,p[1]+(t[1]-p[1])*.82];
+   h+=el('g',{class:'hit','data-sw':id},el('rect',{x:cx-30,y:195,width:60,height:70,fill:'transparent'})+
+    el('line',{x1:p[0],y1:p[1],x2:end[0],y2:end[1],stroke:'#1d2a31','stroke-width':7,'stroke-linecap':'round'}));
+  }
+ }
+ h+=el('circle',{cx:790,cy:260,r:34,fill:s.lit?'#ffd84d':'#fff',stroke:'#1d2a31','stroke-width':3})+
+  el('path',{d:'M766 236L814 284M814 236L766 284',stroke:'#1d2a31','stroke-width':3})+
+  el('path',{d:'M790 200V226M790 294V320',stroke:'#1d2a31','stroke-width':3})+txt(728,265,'E1');
+ for(const [k,[x,y,l]] of Object.entries(T)){
+  const inSw=k[0]==='Q';if(inSw&&!open)continue;
+  const idx=S.probes.indexOf(k),sel=S.sel===k;
+  const fill=idx===0?'#d23b2f':idx===1?'#222':sel?'#00a3a8':'#fff';
+  const live=S.view!=='verstehen';
+  h+=el('g',live?{class:'hit','data-k':k,tabindex:0,role:'button','aria-label':NAME[k]}:{},
+   (live?el('circle',{cx:x,cy:y,r:18,fill:'transparent'}):'')+el('circle',{cx:x,cy:y,r:9,fill,stroke:'#1d2a31','stroke-width':2.5})+
+   txt(x+(k==='Epe'?13:k==='Q2P'?2:-13),y-(inSw?20:13),l,{'font-size':13,'paint-order':'stroke',stroke:'#fff','stroke-width':3,'text-anchor':k==='Epe'?'start':'middle'}));
+ }
+ svg.innerHTML=h;
+ if(focus)svg.querySelector(`[data-k="${focus}"]`)?.focus();
+ const bo=document.getElementById('bOpen');bo.hidden=S.view!=='verstehen';bo.textContent=S.open?'Gehäuse schließen':'Gehäuse öffnen';
+ document.getElementById('bLS').textContent=S.ls?'LS-Schalter ausschalten (freischalten)':'LS-Schalter einschalten';
+}
+function inPath(w,s){ /* führt die Ader gerade Strom? */
+ const f=s.find,ok=r=>r===f('L')||r===f('N');
+ if(!ok(f(w.a)))return false;
+ if(S.view!=='verstehen')return true;
+ if(w.a==='Q1A'||w.a==='Q1B')return w.a===(S.q1?'Q1B':'Q1A')&&w.b===(S.q2?'Q2B':'Q2A');
+ return true;
+}
+
+/* ---------- Seitenleiste ---------- */
+const side=document.getElementById('side');
+function render(){
+ draw();
+ if(S.view==='verstehen')vUnderstand();
+ if(S.view==='verdrahten')vWire();
+ if(S.view==='fehlersuche')vFault();
+}
+function vUnderstand(){
+ const s=solve(),active=S.q1?'K2':'K1';
+ let t=!S.ls?'Der LS-Schalter ist aus. Die Schaltung ist freigeschaltet.':
+  s.lit?`Stromweg: L → Q1 (P → ${active}) → korrespondierende Ader → Q2 (${S.q2?'K2':'K1'} → P) → Lampendraht → E1 → N. Der Stromkreis ist geschlossen.`:
+  `Q1 legt die Spannung auf die Ader an ${active}, Q2 ist mit ${S.q2?'K2':'K1'} verbunden. Die Wege passen nicht zusammen, E1 bleibt dunkel.`;
+ let rows='';for(const a of[0,1])for(const b of[0,1])rows+=`<tr class="${a===S.q1&&b===S.q2?'now':''}"><td>${a?'K2':'K1'}</td><td>${b?'K2':'K1'}</td><td>${a===b?'ein':'aus'}</td></tr>`;
+ side.innerHTML=`<div class="card"><h2>E1 ist ${s.lit?'ein':'aus'}</h2><p>${t}</p>
+ <button class="b" data-act="volt" aria-pressed="${S.volt}">Spannung und Stromfluss anzeigen</button>
+ <p class="small">Rot hinterlegt: Ader führt 230 V gegen N. Laufende Punkte: Strom fließt.</p></div>
+ <div class="card"><h3>Funktionstabelle</h3><div class="tbl"><table><tr><th>Q1 auf</th><th>Q2 auf</th><th>E1</th></tr>${rows}</table></div>
+ <p class="small">Jede Betätigung eines Schalters ändert den Zustand der Leuchte, egal wie der andere steht.</p></div>
+ <div class="card task"><h3>Aufgabe</h3><p>Schalte E1 an Q1 ein und an Q2 wieder aus. Welche korrespondierende Ader führt danach Spannung?</p></div>`;
+}
+function vWire(){
+ const list=S.user.map((w,i)=>`<li><span class="sw ${w.c==='ge'?'gnge':''}" style="${w.c==='ge'?'':'background:'+COL[w.c][1]}"></span>${NAME[w.a]} – ${NAME[w.b]} <button class="b" data-act="del" data-i="${i}" aria-label="Ader entfernen">✕</button></li>`).join('');
+ side.innerHTML=`<div class="card"><h2>Selbst verdrahten</h2><p>Aderfarbe wählen, dann nacheinander zwei Klemmen anklicken. Verdrahten geht nur freigeschaltet.</p>
+ <div class="row">${Object.entries(COL).map(([k,v])=>`<button class="b" data-act="col" data-c="${k}" aria-pressed="${S.color===k}"><span class="sw ${k==='ge'?'gnge':''}" style="${k==='ge'?'':'background:'+v[1]}"></span>${v[0]}</button>`).join('')}</div>
+ ${S.note?`<div class="msg warn">${S.note}</div>`:''}
+ <div class="row"><button class="b p" data-act="check">Schaltung prüfen</button><button class="b" data-act="clear">Alle Adern entfernen</button><button class="b" data-act="solve">Lösung zeigen</button></div>
+ ${S.result||''}</div>
+ <div class="card"><h3>Verlegte Adern: ${S.user.length}</h3>${list?`<ul class="t" style="display:flex;flex-direction:column;gap:4px">${list}</ul>`:'<p class="small">Noch keine Ader verlegt.</p>'}</div>`;
+}
+function check(){
+ const err=[];let combos=[];
+ for(const a of[0,1])for(const b of[0,1])combos.push(solve(a,b,true));
+ const short=combos.find(c=>c.short);
+ if(short)err.push(short.short==='N'?'Kurzschluss zwischen L und N. Der LS-Schalter würde auslösen.':'Körperschluss: L liegt auf PE. Der Fehlerstrom-Schutzschalter (RCD) oder LS würde auslösen.');
+ else{
+  const f=combos[0].find;
+  if(f('N')===f('PE'))err.push('N und PE sind verbunden. Der RCD würde auslösen.');
+  const l=combos.map(c=>c.lit);
+  if(!(l[0]!==l[2]&&l[1]!==l[3]&&l[0]!==l[1]&&l[2]!==l[3]))err.push(l.some(x=>x)?'E1 leuchtet, aber nicht jede Betätigung von Q1 und Q2 schaltet um.':'E1 leuchtet in keiner Schalterstellung. Prüfe den Weg von L bis N.');
+  else if(!combos.every(c=>c.find('Ea')===c.find('N')||c.find('Eb')===c.find('N')))err.push('Die Schalter unterbrechen den Neutralleiter. Sie gehören in den Außenleiter, sonst steht die Leuchte trotz „aus“ unter Spannung.');
+  if(f('Epe')!==f('PE'))err.push('Der Schutzleiter fehlt an E1.');
+ }
+ const f=nets(0,0);
+ S.user.forEach(w=>{
+  const ends=[w.a,w.b],pe=ends.includes('PE')||ends.includes('Epe'),n=ends.includes('N');
+  if(w.c==='ge'&&!pe)err.push(`Grün-Gelb zwischen ${NAME[w.a]} und ${NAME[w.b]}: diese Farbe ist nur für PE zulässig.`);
+  else if(pe&&w.c!=='ge')err.push(`Der Schutzleiter (${NAME[w.a]} – ${NAME[w.b]}) muss grün-gelb sein.`);
+  else if(n&&w.c!=='bl')err.push(`Der Neutralleiter (${NAME[w.a]} – ${NAME[w.b]}) muss blau sein.`);
+  else if(w.c==='bl'&&!n&&f(w.a)!==f('N'))err.push(`Blau zwischen ${NAME[w.a]} und ${NAME[w.b]}: Blau bleibt hier dem Neutralleiter vorbehalten.`);
+ });
+ S.result=err.length?`<div class="msg bad"><b>Noch nicht fachgerecht:</b><ul>${err.map(e=>`<li>${e}</li>`).join('')}</ul></div>`:
+  '<div class="msg ok"><b>Bestanden.</b> Funktion, Schutzleiter und Aderfarben stimmen. Schalte den LS-Schalter ein und teste beide Schaltstellen.</div>';
+}
+
+const FAULTS={k1:'Korrespondierende Ader K1–K1 unterbrochen',k2:'Korrespondierende Ader K2–K2 unterbrochen',ld:'Lampendraht (Q2 P – E1) unterbrochen',n:'Neutralleiter zu E1 unterbrochen',l:'Außenleiter-Zuleitung zu Q1 unterbrochen',lamp:'Leuchtmittel in E1 defekt',q1:'Q1 defekt: Kontakt P–K1 schließt nicht',q2:'Q2 defekt: Kontakt P–K2 schließt nicht',swap:'An Q1 sind Außenleiter und Korrespondierende vertauscht'};
+function newFault(){
+ const k=Object.keys(FAULTS).filter(x=>x!==S.fault);
+ S.fault=k[Math.floor(Math.random()*k.length)];
+ Object.assign(S,{probes:[],reading:'– – –',note:'',count:0,diag:null,solved:null,ls:true,q1:0,q2:0,mode:'u'});
+}
+function measure(){
+ const[a,b]=S.probes;
+ if(S.mode==='u'){const s=solve(),x=s.phi(a),y=s.phi(b);S.reading=(x===null||y===null?0:Math.abs(x-y))+' V';}
+ else{const s=solve(S.q1,S.q2,false),ra=s.find(a),rb=s.find(b),e=[s.find('Ea'),s.find('Eb')];
+  S.reading=ra===rb?'0 Ω ♪':(S.fault!=='lamp'&&e[0]!==e[1]&&e.includes(ra)&&e.includes(rb))?'ca. 40 Ω':'O.L';}
+ S.count++;
+}
+function vFault(){
+ side.innerHTML=`<div class="card"><h2>Störungsauftrag</h2><p>„Das Flurlicht funktioniert nicht richtig.“ Probiere beide Schalter, miss an den Klemmen und stelle die Diagnose.</p>
+ <div class="row"><button class="b" data-act="mode" data-m="u" aria-pressed="${S.mode==='u'}">Spannungsprüfer (zweipolig)</button><button class="b" data-act="mode" data-m="r" aria-pressed="${S.mode==='r'}">Durchgang / Widerstand</button></div>
+ <div class="meter" aria-live="polite">${S.reading}</div>
+ <p class="small">${S.probes.length?'Rot: '+NAME[S.probes[0]]+(S.probes[1]?'<br>Schwarz: '+NAME[S.probes[1]]:'<br>Jetzt die zweite Klemme wählen.'):'Zwei Klemmen anklicken.'} · Messungen: ${S.count}</p>
+ ${S.note?`<div class="msg warn">${S.note}</div>`:''}</div>
+ <div class="card"><h3>Diagnose</h3>${Object.entries(FAULTS).map(([k,v])=>`<label class="opt"><input type="radio" name="d" id="d-${k}" value="${k}" ${S.diag===k?'checked':''}><span>${v}</span></label>`).join('')}
+ <div class="row"><button class="b p" data-act="diag">Diagnose abgeben</button><button class="b" data-act="new">Neue Störung</button></div>
+ ${S.solved===true?`<div class="msg ok"><b>Richtig</b> nach ${S.count} Messungen. Vor der Reparatur: 5 Sicherheitsregeln anwenden.</div>`:S.solved===false?'<div class="msg bad">Das passt nicht zum Fehlerbild. Verfolge die Spannung Klemme für Klemme von L in Richtung E1, in beiden Schalterstellungen.</div>':''}</div>`;
+}
+
+/* ---------- Wissenstest ---------- */
+const Q=[
+['Wofür wird eine Wechselschaltung eingesetzt?',['Eine Leuchte von zwei Stellen schalten','Zwei Leuchten getrennt von einer Stelle schalten','Eine Leuchte von beliebig vielen Stellen schalten'],0,'Zwei Schaltstellen, zum Beispiel an beiden Enden eines Flurs. Ab drei Stellen braucht man zusätzlich Kreuzschalter oder eine Stromstoßschaltung.'],
+['Wo wird der Außenleiter am ersten Wechselschalter angeschlossen?',['An einer Korrespondierendenklemme','An der Wurzelklemme P (L)','An der PE-Klemme'],1,'Der Außenleiter kommt an die Wurzel. Von K1 und K2 gehen die Korrespondierenden ab.'],
+['Wie viele korrespondierende Adern verbinden die beiden Schalter?',['Eine','Zwei','Drei'],1,'Zwei Korrespondierende verbinden K1 und K2 beider Schalter.'],
+['Welche Ader darf als korrespondierende Ader verwendet werden?',['Grün-Gelb','Schwarz','Grün-Gelb, wenn sie gekennzeichnet wird'],1,'Grün-Gelb ist ausschließlich Schutzleiter. Eine Umkennzeichnung ist nicht erlaubt.'],
+['Warum muss der Schalter im Außenleiter liegen und nicht im Neutralleiter?',['Damit die Leuchte heller ist','Damit E1 im ausgeschalteten Zustand nicht am Außenleiter liegt','Damit der RCD nicht auslöst'],1,'Beim Schalten im N bliebe die Fassung auch bei dunkler Leuchte unter Spannung.'],
+['Was machst du nach dem Freischalten und Sichern?',['Sofort die Adern lösen','Spannungsfreiheit allpolig feststellen','Die Leuchte erden'],1,'Reihenfolge: Freischalten, gegen Wiedereinschalten sichern, Spannungsfreiheit feststellen.'],
+['Der LS ist ein. Zwischen den beiden Klemmen von E1 liegen 230 V, E1 bleibt dunkel. Was ist wahrscheinlich?',['Leuchtmittel defekt','Neutralleiter unterbrochen','Korrespondierende unterbrochen'],0,'An der Leuchte kommt alles an. Dann liegt der Fehler in Leuchtmittel oder Fassung.'],
+['Wie wird eine Wechselschaltung um eine dritte Schaltstelle erweitert?',['Dritter Wechselschalter parallel','Kreuzschalter in die Korrespondierenden','Taster in den Neutralleiter'],1,'Der Kreuzschalter wird zwischen die beiden Wechselschalter in die Korrespondierenden eingefügt.']];
+const ans={},quiz=document.getElementById('quiz');
+function vQuiz(){
+ const done=Object.keys(ans).length,right=Object.entries(ans).filter(([i,a])=>Q[i][2]===a).length;
+ quiz.innerHTML=`<div class="card"><h2 aria-live="polite">${right} von ${Q.length} richtig · ${done} beantwortet</h2><div class="row"><button class="b" data-act="reset">Test neu starten</button></div></div>`+
+ Q.map((q,i)=>`<div class="card"><h3>${i+1}. ${q[0]}</h3><div class="row">${q[1].map((o,j)=>`<button class="b" data-act="ans" data-i="${i}" data-j="${j}" aria-pressed="${ans[i]===j}">${o}</button>`).join('')}</div>${i in ans?`<div class="msg ${ans[i]===q[2]?'ok':'bad'}"><b>${ans[i]===q[2]?'Richtig.':'Falsch. Richtig ist: '+q[1][q[2]]+'.'}</b> ${q[3]}</div>`:''}</div>`).join('');
+}
+
+/* ---------- Bedienung ---------- */
+function show(v){
+ if(!['verstehen','verdrahten','fehlersuche','test'].includes(v))v='verstehen';
+ Object.assign(S,{view:v,sel:null,probes:[],note:'',q1:0,q2:0,ls:v!=='verdrahten',reading:'– – –'});
+ if(v==='fehlersuche'&&!S.fault)newFault();
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+ document.getElementById('work').hidden=v==='test';quiz.hidden=v!=='test';
+ v==='test'?vQuiz():render();
+}
+function toggle(id){S[id==='Q1'?'q1':'q2']^=1;if(S.view==='fehlersuche'){S.probes=[];S.reading='– – –'}render()}
+function terminal(k){
+ if(S.view==='verdrahten'){
+  S.note='';
+  if(S.ls){S.note='Stopp: Die Anlage steht unter Spannung. Erst den LS-Schalter ausschalten.';S.sel=null}
+  else if(!S.sel)S.sel=k;
+  else if(S.sel===k)S.sel=null;
+  else{S.user=S.user.filter(w=>!(w.a===S.sel&&w.b===k||w.a===k&&w.b===S.sel));S.user.push(W(S.sel,k,S.color));S.sel=null;S.result=null}
+ }else if(S.view==='fehlersuche'){
+  S.note='';
+  if(S.mode==='r'&&S.ls){S.note='Durchgang nur spannungsfrei messen. Erst freischalten und Spannungsfreiheit feststellen.';S.probes=[]}
+  else{if(S.probes.length!==1)S.probes=[k],S.reading='– – –';else if(S.probes[0]!==k){S.probes.push(k);measure()}}
+ }
+ render();
+}
+svg.addEventListener('click',e=>{const sw=e.target.closest('[data-sw]'),k=e.target.closest('[data-k]');if(k)terminal(k.dataset.k);else if(sw)toggle(sw.dataset.sw)});
+svg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const{k,sw}=e.target.dataset;if(k){e.preventDefault();terminal(k)}else if(sw){e.preventDefault();toggle(sw);svg.querySelector(`[data-sw="${sw}"]`)?.focus()}});
+document.getElementById('bOpen').onclick=()=>{S.open=!S.open;render()};
+document.getElementById('photo').onchange=e=>{const box=document.getElementById('photos');box.innerHTML='';for(const f of e.target.files){const i=new Image();i.src=URL.createObjectURL(f);i.alt='Eigenes Foto: '+f.name;i.style.cssText='max-height:260px;border-radius:4px';box.append(i)}};
+document.getElementById('bQ1').onclick=()=>toggle('Q1');
+document.getElementById('bQ2').onclick=()=>toggle('Q2');
+document.getElementById('bLS').onclick=()=>{S.ls=!S.ls;S.sel=null;S.probes=[];S.reading='– – –';S.note='';render()};
+side.addEventListener('change',e=>{if(e.target.name==='d'){S.diag=e.target.value;S.solved=null}});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;const d=b.dataset;
+ if(d.act==='ans'){ans[d.i]=+d.j;vQuiz();return}
+ if(d.act==='reset'){for(const k in ans)delete ans[k];vQuiz();return}
+ if(d.act==='volt')S.volt=!S.volt;
+ if(d.act==='col')S.color=d.c;
+ if(d.act==='del'){if(S.ls)S.note='Erst freischalten, dann Adern lösen.';else{S.user.splice(+d.i,1);S.result=null}}
+ if(d.act==='clear'){S.user=[];S.sel=null;S.result=null;S.ls=false}
+ if(d.act==='solve'){S.user=GOOD.map(w=>W(w.a,w.b,w.c,w.d));S.sel=null;S.result=null;S.ls=false}
+ if(d.act==='check'){S.note='';check()}
+ if(d.act==='mode'){S.mode=d.m;S.probes=[];S.reading='– – –';S.note=''}
+ if(d.act==='new')newFault();
+ if(d.act==='diag')S.solved=S.diag?S.diag===S.fault:null;
+ render();
+});
+document.getElementById('tabs').onclick=e=>{const v=e.target.dataset.v;if(v){show(v);try{history.replaceState(null,'','#'+v)}catch{}}};
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+</script>
+
+</body></html>
